@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPhone 17 Pro Max - Apple</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React 18 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Standalone (for compiling JSX inline) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Framer Motion -->
+  <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+</head>
+<body class="bg-black text-white antialiased noise-overlay">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { motion, useScroll, useTransform, useSpring, AnimatePresence, useMotionValueEvent } = window.Motion;
+    const { useState, useEffect, useRef } = React;
+
+    function HeroSequence() {
+      const ref = useRef(null);
+      const canvasRef = useRef(null);
+      const [images, setImages] = useState([]);
+      const frameCount = 240;
+
+      const { scrollYProgress } = useScroll({
+        target: ref,
+        offset: ["start start", "end end"]
+      });
+
+      // Preload images
+      useEffect(() => {
+        const loadedImages = [];
+        let loadedCount = 0;
+        for (let i = 1; i <= frameCount; i++) {
+          const img = new Image();
+          const frameNum = i.toString().padStart(3, '0');
+          img.src = `assets/images/herosection/ezgif-frame-${frameNum}.png`;
+          img.onload = () => {
+            loadedCount++;
+            if (i === 1) {
+              // Draw first frame immediately to prevent blank screen
+              const canvas = canvasRef.current;
+              if (canvas && img.width > 0) {
+                 const ctx = canvas.getContext('2d');
+                 const firstImg = img;
+                 const canvasRatio = canvas.width / canvas.height;
+                 const imgRatio = firstImg.width / firstImg.height;
+                 let drawWidth = canvas.width;
+                 let drawHeight = canvas.height;
+                 let offsetX = 0;
+                 let offsetY = 0;
+
+                 if (imgRatio > canvasRatio) {
+                     drawWidth = canvas.height * imgRatio;
+                     offsetX = (canvas.width - drawWidth) / 2;
+                 } else {
+                     drawHeight = canvas.width / imgRatio;
+                     offsetY = (canvas.height - drawHeight) / 2;
+                 }
+                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                 ctx.drawImage(firstImg, 0, 0, firstImg.width, firstImg.height, offsetX, offsetY, drawWidth, drawHeight);
+              }
+            }
+          };
+          loadedImages.push(img);
+        }
+        setImages(loadedImages);
+      }, []);
+
+      // Resize canvas to window
+      useEffect(() => {
+          const updateDimensions = () => {
+              if(canvasRef.current) {
+                  canvasRef.current.width = window.innerWidth;
+                  canvasRef.current.height = window.innerHeight;
+              }
+          }
+          window.addEventListener('resize', updateDimensions);
+          updateDimensions();
+          return () => window.removeEventListener('resize', updateDimensions);
+      }, []);
+
+      // Draw frames on scroll
+      useMotionValueEvent(scrollYProgress, "change", (latest) => {
+         if (images.length === 0) return;
+         const frameIndex = Math.min(
+             frameCount - 1,
+             Math.max(0, Math.floor(latest * frameCount))
+         );
+         
+         requestAnimationFrame(() => {
+             const canvas = canvasRef.current;
+             if(canvas && images[frameIndex]) {
+                 const img = images[frameIndex];
+                 if (!img.complete || img.width === 0) return; // Prevent NaN errors if not loaded
+                 
+                 const ctx = canvas.getContext('2d');
+                 
+                 // Clear canvas
+                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                 // Object cover logic 
+                 const canvasRatio = canvas.width / canvas.height;
+                 const imgRatio = img.width / img.height;
+                 
+                 let drawWidth = canvas.width;
+                 let drawHeight = canvas.height;
+                 let offsetX = 0;
+                 let offsetY = 0;
+
+                 if (imgRatio > canvasRatio) {
+                     drawWidth = canvas.height * imgRatio;
+                     offsetX = (canvas.width - drawWidth) / 2;
+                 } else {
+                     drawHeight = canvas.width / imgRatio;
+                     offsetY = (canvas.height - drawHeight) / 2;
+                 }
+
+                 ctx.drawImage(img, 0, 0, img.width, img.height, offsetX, offsetY, drawWidth, drawHeight);
+             }
+         });
+      });
+
+      // Text animations over different scroll ranges
+      const titleOpacity = useTransform(scrollYProgress, [0, 0.1, 0.15], [1, 1, 0]);
+      
+      const feature1Opacity = useTransform(scrollYProgress, [0.2, 0.3, 0.4, 0.5], [0, 1, 1, 0]);
+      const feature1Y = useTransform(scrollYProgress, [0.2, 0.3, 0.4, 0.5], [50, 0, 0, -50]);
+
+      const feature2Opacity = useTransform(scrollYProgress, [0.55, 0.65, 0.75, 0.85], [0, 1, 1, 0]);
+      const feature2Y = useTransform(scrollYProgress, [0.55, 0.65, 0.75, 0.85], [50, 0, 0, -50]);
+
+      const feature3Opacity = useTransform(scrollYProgress, [0.85, 0.95, 1], [0, 1, 1]);
+      const feature3Y = useTransform(scrollYProgress, [0.85, 0.95, 1], [50, 0, 0]);
+
+      return (
+        <section ref={ref} className="relative h-[600vh] bg-black">
+          <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
+             
+             {/* The Canvas Sequence */}
+             <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-0"></canvas>
+
+             <div className="absolute inset-0 bg-radial-gradient from-transparent via-black/40 to-black z-10 pointer-events-none"></div>
+
+             {/* Texts */}
+             <motion.div style={{ opacity: titleOpacity }} className="absolute z-20 text-center flex flex-col items-center px-4 w-full top-1/4 pt-10">
+                <h1 className="text-7xl md:text-[9rem] font-semibold tracking-tighter text-gradient leading-none mb-6">
+                  iPhone 17<br/>Pro Max
+                </h1>
+                <p className="text-2xl md:text-4xl text-zinc-400 font-normal tracking-wide">
+                  Titanium taken further.
+                </p>
+             </motion.div>
+
+             <motion.div style={{ opacity: feature1Opacity, y: feature1Y }} className="absolute z-20 px-6 md:px-24 flex items-center w-full top-1/2 -translate-y-1/2 pointer-events-none text-left justify-start">
+               <div>
+                 <h2 className="text-5xl md:text-7xl font-bold tracking-tight mb-4 text-white">Aerospace-grade<br/>Titanium.</h2>
+                 <p className="text-xl md:text-2xl text-zinc-400 max-w-md">Stronger and lighter than ever before, with micro-blasted textures.</p>
+               </div>
+             </motion.div>
+
+             <motion.div style={{ opacity: feature2Opacity, y: feature2Y }} className="absolute z-20 px-6 md:px-24 flex items-center w-full top-1/2 -translate-y-1/2 pointer-events-none text-right justify-end">
+               <div className="text-right">
+                 <h2 className="text-5xl md:text-7xl font-bold tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">A19 Pro Chip.</h2>
+                 <p className="text-xl md:text-2xl text-zinc-400 max-w-md ml-auto">Mind-bending speeds. Unprecedented efficiency and generative AI on-device.</p>
+               </div>
+             </motion.div>
+
+             <motion.div style={{ opacity: feature3Opacity, y: feature3Y }} className="absolute z-20 px-6 md:px-24 flex flex-col items-center text-center w-full top-1/2 -translate-y-1/2 pointer-events-none text-white">
+                 <h2 className="text-5xl md:text-7xl font-bold tracking-tight mb-4 text-white">Capture the Unseen.</h2>
+                 <p className="text-xl md:text-2xl text-zinc-400 max-w-md mx-auto">Hyper-lens optical zoom. Breathtaking low-light details.</p>
+             </motion.div>
+
+          </div>
+        </section>
+      );
+    }
+
+    function ChipSection() {
+        const ref = useRef(null);
+        const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+        
+        // Parallax effect on the chip image background
+        const yBg = useTransform(scrollYProgress, [0, 1], ["-15%", "15%"]);
+        const opacityBg = useTransform(scrollYProgress, [0, 0.5, 1], [0, 0.5, 0]);
+
+        return (
+            <section ref={ref} className="relative h-[150vh] bg-black overflow-hidden flex items-center">
+                 <motion.img 
+                    src="assets/a19_chip_1775571507994.png" 
+                    className="absolute inset-0 w-full h-full object-cover object-center mix-blend-lighten"
+                    style={{ y: yBg, opacity: opacityBg }}
+                    alt="A19 Chip"
+                 />
+                 
+                 <div className="sticky top-0 h-screen w-full flex items-center px-6 md:px-24">
+                     <div className="relative z-10 w-full max-w-7xl mx-auto">
+                        <motion.div
+                           initial={{ opacity: 0, x: -50 }}
+                           whileInView={{ opacity: 1, x: 0 }}
+                           transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+                           viewport={{ once: false, amount: 0.5 }}
+                           className="max-w-2xl"
+                        >
+                            <h2 className="text-6xl md:text-8xl font-bold mb-6 tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">
+                                A19 Pro.
+                            </h2>
+                            <p className="text-3xl md:text-5xl text-zinc-200 font-medium leading-tight mb-8">
+                                A mind-bending leap. 
+                            </p>
+                            <p className="text-xl md:text-2xl text-zinc-400 font-light leading-relaxed max-w-xl">
+                                The industry's first 2-nanometer architecture powers the next generation of impossible physics, real-time ray tracing, and on-device AI.
+                            </p>
+                        </motion.div>
+                     </div>
+                 </div>
+            </section>
+        );
+    }
+
+    function CameraSection() {
+        const ref = useRef(null);
+        const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+        
+        // Scale in slightly, but text moves at different speeds
+        const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.8, 1, 1.1]);
+        const yHeading = useTransform(scrollYProgress, [0, 1], [200, -200]);
+
+        return (
+            <section ref={ref} className="relative h-[200vh] bg-black">
+               <div className="sticky top-0 h-screen w-full flex items-center justify-center overflow-hidden">
+                   <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black z-10"></div>
+                   <motion.img 
+                      src="assets/camera_lens_1775571523776.png" 
+                      className="absolute inset-0 w-full h-full object-cover"
+                      style={{ scale }}
+                      alt="Camera Lens"
+                   />
+                   <motion.div 
+                       className="relative z-20 text-center w-full flex flex-col items-center"
+                       style={{ y: yHeading }}
+                   >
+                       <h2 className="text-[5rem] md:text-[12rem] font-bold text-white tracking-tighter leading-none mix-blend-overlay drop-shadow-2xl">
+                           HYPER-LENS
+                       </h2>
+                       <p className="text-xl md:text-3xl text-zinc-300 tracking-[0.3em] font-medium mt-4">
+                           SEE IN THE DARK.
+                       </p>
+                   </motion.div>
+               </div>
+            </section>
+        );
+    }
+
+    function TitaniumSection() {
+        return (
+            <section className="relative min-h-[120vh] bg-zinc-950 flex flex-col items-center justify-center py-40 px-6">
+                <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                    <motion.div
+                        initial={{ opacity: 0, y: 50 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+                        viewport={{ once: true, margin: "-20%" }}
+                        className="order-2 lg:order-1"
+                    >
+                        <h2 className="text-5xl md:text-7xl font-bold text-titanium mb-8 tracking-tighter line-clamp-3">
+                            Forged in aerospace Titanium.
+                        </h2>
+                        <p className="text-xl md:text-3xl text-zinc-400 font-light leading-relaxed mb-6">
+                            Micro-blasted finish. Dramatically stronger construction. The thinnest borders ever created.
+                        </p>
+                        <p className="text-lg text-zinc-500 font-light leading-relaxed">
+                            We pioneered a custom thermomechanical process to bond the titanium band with a new solid-state aluminum substructure, unlocking unimaginable thermal dissipation for the A19 Pro.
+                        </p>
+                    </motion.div>
+                    
+                    <div className="order-1 lg:order-2 relative aspect-[3/4] w-full max-w-lg mx-auto rounded-[3rem] overflow-hidden shadow-[0_0_50px_rgba(255,255,255,0.05)] border border-white/10 group">
+                        <motion.img 
+                             initial={{ scale: 1.15 }}
+                             whileInView={{ scale: 1 }}
+                             transition={{ duration: 2, ease: "easeOut" }}
+                             viewport={{ once: true, margin: "-20%" }}
+                             src="assets/titanium_body_1775571595394.png" 
+                             className="w-full h-full object-cover transition-transform duration-[2s] group-hover:scale-105" 
+                             alt="Titanium Edge"
+                        />
+                    </div>
+                </div>
+            </section>
+        )
+    }
+
+    function PricingSection() {
+        return (
+            <section className="relative bg-black min-h-screen py-40 px-6 z-20">
+                <div className="max-w-7xl mx-auto">
+                    <motion.div
+                        initial={{ opacity: 0, y: 40 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 1 }}
+                        className="mb-32 text-center"
+                    >
+                        <h2 className="text-5xl md:text-8xl font-semibold mb-6 tracking-tight">
+                            The ultimate Pro.
+                        </h2>
+                        <p className="text-2xl text-zinc-500">Available starting this Friday.</p>
+                    </motion.div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {[
+                            { storage: "256GB", price: "$1,199", desc: "Perfect for exceptional daily utility." },
+                            { storage: "512GB", price: "$1,399", desc: "For the hyper-creator." },
+                            { storage: "1TB", price: "$1,599", desc: "Unbounded potential. Zero compromises." }
+                        ].map((tier, i) => (
+                            <motion.div 
+                                key={i}
+                                initial={{ opacity: 0, y: 60 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                transition={{ delay: i * 0.15, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                                viewport={{ once: true, margin: "10%" }}
+                                className="bg-zinc-900/40 backdrop-blur-3xl rounded-[2.5rem] p-12 border border-white/5 hover:border-white/20 transition-all duration-700 cursor-pointer group flex flex-col hover:bg-zinc-800/50 hover:shadow-2xl hover:-translate-y-2 relative overflow-hidden"
+                            >
+                                {/* Shine effect */}
+                                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+
+                                <h3 className="text-4xl font-semibold mb-3 text-zinc-100">{tier.storage}</h3>
+                                <p className="text-lg text-zinc-500 mb-12 flex-grow">{tier.desc}</p>
+                                <div className="mt-auto pt-8 border-t border-zinc-800/50">
+                                    <p className="text-[2.75rem] font-medium tracking-tight mb-8 text-white">{tier.price}</p>
+                                    <button className="w-full py-4 rounded-full bg-white text-black font-semibold tracking-wide text-sm transition-all duration-300 group-hover:scale-[1.03] group-active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(255,255,255,0.3)]">
+                                        Pre-order
+                                    </button>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+                
+                <footer className="mt-40 text-center text-zinc-700 text-sm font-medium border-t border-zinc-900 pt-16 max-w-4xl mx-auto">
+                    <p>Designed by Apple in California. Assembled in China.</p>
+                    <p className="mt-3">© 2026 Apple Inc. All simulated rights reserved. This is a conceptual mockup.</p>
+                </footer>
+            </section>
+        )
+    }
+
+    function App() {
+        return (
+            <div className="w-full flex justify-center">
+                <main className="w-full max-w-[2000px] bg-black text-white selection:bg-zinc-800 selection:text-white">
+                    <HeroSequence />
+                    <ChipSection />
+                    <CameraSection />
+                    <TitaniumSection />
+                    <PricingSection />
+                </main>
+            </div>
+        )
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
